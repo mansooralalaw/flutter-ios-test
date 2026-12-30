@@ -1,0 +1,35 @@
+name: iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/ios.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install Flutter
+        run: |
+          git clone -b stable https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - name: Versions
+        run: |
+          xcodebuild -version
+          flutter --version
+      - name: Build
+        run: |
+          flutter create --platforms=ios --org com.mansour test_app
+          cd test_app
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ../app.ipa Payload
+          ls -lh ../app.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.ipa
+          if-no-files-found: error
